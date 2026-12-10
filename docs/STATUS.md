@@ -64,6 +64,15 @@ Windows: `scripts\install.bat` → `scripts\start.bat` → `scripts\health.bat`
   migrated to lifespan context; noted as low-priority cleanup.
 - One runtime warning (BeautifulSoup parsing Atom as HTML) was found in live logs
   and fixed (warning class filtered; HTML parser remains adequate for extraction).
+- **Live Windows run found a real batch bug (2026-12-10):** `scripts\start.bat`
+  failed on a real Windows machine with `. was unexpected at this time.` — cause:
+  an unescaped `)` inside `echo` text within an `if (...)` code block closed the
+  block at parse time (plus a fragile `wmic`/nested-quote PID loop). Both scripts
+  were rewritten defensively (port-check locking instead of wmic/lock-file,
+  zero parentheses in block-scoped echo text) and `.gitattributes` now forces
+  CRLF for `*.bat`. `install.bat` and `health.bat` ran successfully on the same
+  machine before the fix. Re-verification of `start.bat` on Windows is pending
+  user confirmation.
 
 ## 5. Real integrations vs mocks — explicit separation
 

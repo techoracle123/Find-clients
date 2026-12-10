@@ -1,38 +1,33 @@
 @echo off
-rem CLIENTHUNTER AI - start backend (with worker) + frontend dashboard.
-setlocal enabledelayedexpansion
+rem CLIENTHUNTER AI - start backend with worker + frontend dashboard.
+rem NOTE: inside if-blocks, cmd.exe treats unescaped parentheses as syntax.
+rem Never put ( or ) inside echo text within a code block.
+setlocal
 cd /d "%~dp0.."
 
-if exist "scripts\.clienthunter.lock" (
-  set /p EXISTING_PID=<scripts\.clienthunter.lock
-  tasklist /fi "PID !EXISTING_PID!" 2>nul | find "!EXISTING_PID!" >nul
-  if not errorlevel 1 (
-    echo CLIENTHUNTER AI appears to be already running (PID !EXISTING_PID!).
-    echo Use scripts\stop.bat first, or delete scripts\.clienthunter.lock if stale.
-    exit /b 1
-  )
-  del scripts\.clienthunter.lock
+rem Refuse to double-start: is the backend port already listening?
+netstat -ano | findstr LISTENING | findstr ":8000" >nul
+if not errorlevel 1 (
+  echo [WARN] Port 8000 is already in use - CLIENTHUNTER may already be running.
+  echo Check with scripts\health.bat or stop it with scripts\stop.bat.
+  exit /b 1
 )
 
 if not exist ".venv\Scripts\python.exe" (
-  echo [ERROR] Virtual environment missing. Run scripts\install.bat first.
+  echo [ERROR] Virtual environment is missing. Run scripts\install.bat first.
   exit /b 1
 )
 
 echo === Starting CLIENTHUNTER AI ===
-echo Backend : http://127.0.0.1:8000  (local only - not exposed publicly)
+echo Backend  : http://127.0.0.1:8000  [local only, not exposed publicly]
 echo Dashboard: http://127.0.0.1:5173
 
 start "CLIENTHUNTER Backend" /min cmd /c ".venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --app-dir backend"
-timeout /t 4 /nobreak >nul
+timeout /t 5 /nobreak >nul
 
-start "CLIENTHUNTER Frontend" /min cmd /c "cd frontend && npm run dev"
-
-for /f "tokens=2 delims==;" %%p in ('wmic process where "Name='python.exe'" get ProcessId /value 2^>nul ^| find "="') do (
-  echo %%p>scripts\.clienthunter.lock
-)
+start "CLIENTHUNTER Frontend" /min /d "%CD%\frontend" cmd /c npm run dev
 
 echo.
-echo Both processes started. Close this window - they keep running.
-echo Health check: scripts\health.bat   Stop: scripts\stop.bat
+echo Both processes started in minimized windows. This window can be closed.
+echo Next: scripts\health.bat     Stop: scripts\stop.bat
 endlocal
