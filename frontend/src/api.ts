@@ -43,7 +43,7 @@ export const api = {
   researchProspect: (id: number, url: string) => req<{ task_id: number }>(`/api/prospects/${id}/research?url=${encodeURIComponent(url)}`, { method: 'POST' }),
   importRows: (rows: Array<Record<string, string>>) => req<{ imported: number; merged: number; errors: Array<{ row: number; error: string }> }>('/api/prospects/import', { method: 'POST', body: JSON.stringify({ rows }) }),
   sources: () => req<{ items: Source[] }>('/api/sources'),
-  adapterInfo: () => req<{ adapters: AdapterInfo[]; search_key_required: boolean }>('/api/sources/adapter-info'),
+  adapterInfo: () => req<{ adapters: AdapterInfo[]; presets: Array<{ label: string; adapter_type: string; feed_url: string; note: string }>; search_key_required: boolean }>('/api/sources/adapter-info'),
   createSource: (body: Record<string, unknown>) => req<{ source_id: number }>('/api/sources', { method: 'POST', body: JSON.stringify(body) }),
   updateSource: (id: number, body: Record<string, unknown>) => req<{ updated: number }>(`/api/sources/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteSource: (id: number) => req<{ deleted: number }>(`/api/sources/${id}`, { method: 'DELETE' }),

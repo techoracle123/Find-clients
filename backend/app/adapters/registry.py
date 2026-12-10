@@ -25,6 +25,29 @@ ADAPTER_INFO = [
      "description": "Official search API (https://brave.com/search/api/). Requires BRAVE_SEARCH_API_KEY. Disabled without a valid key."},
 ]
 
+# Honest starter templates — clicking one fills the add-source form; nothing is
+# enabled automatically and each keeps its terms/robots warning visible.
+PRESETS = [
+    {
+        "label": "Google News RSS search (Nigeria)",
+        "adapter_type": "rss",
+        "feed_url": "https://news.google.com/rss/search?q={keywords}&hl=en-NG&gl=NG&ceid=NG:en",
+        "note": "Replace {keywords} (or keep the placeholder — the form fills it from your keywords). Leave the keywords field empty: the URL already filters. Confirm the provider's terms suit your use; keep the schedule conservative.",
+    },
+    {
+        "label": "Google News RSS search (international, en-US)",
+        "adapter_type": "rss",
+        "feed_url": "https://news.google.com/rss/search?q={keywords}&hl=en-US&gl=US&ceid=US:en",
+        "note": "Same pattern for international markets. Replace {keywords}. Leave the keywords field empty.",
+    },
+    {
+        "label": "Any public RSS/Atom feed",
+        "adapter_type": "rss",
+        "feed_url": "",
+        "note": "News sites, launch platforms, or announcement boards that publish feeds. Job vacancies are excluded automatically.",
+    },
+]
+
 
 def build_adapter(source_row: dict[str, Any]) -> BaseAdapter:
     t = str(source_row.get("adapter_type") or "")

@@ -81,6 +81,8 @@ def research_url(url: str, source_type: str = "manual", prospect_id: Optional[in
     _record_contact(pid, "phone", ext.public_phone, url)
 
     _rescore(pid)
+    from . import events
+    events.broadcast("prospects", {"prospect_id": pid, "created": created})
     result["ok"] = True
     return result
 

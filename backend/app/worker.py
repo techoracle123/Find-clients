@@ -174,6 +174,9 @@ def _tick() -> None:
         _finish_task(task["id"], False, f"worker exception: {str(e)[:200]}")
         with STATE_LOCK:
             _worker_state["errors"] += 1
+    # Live dashboard update only on real activity (not every idle tick)
+    from . import events
+    events.broadcast("tasks", worker_state())
 
 
 def _loop(stop_event: threading.Event) -> None:

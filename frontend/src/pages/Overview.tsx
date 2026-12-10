@@ -27,8 +27,10 @@ export default function Overview({ refresh, onOpenProspect }: { refresh: number;
       {data.counts.prospects === 0 && (
         <div className="empty">
           <div className="big">No prospects yet</div>
-          Add a discovery source in Live Discovery, or submit a public URL manually.
-          The dashboard will populate automatically as real evidence is collected.
+          Discovery starts when you add a source — the worker checks only sources you
+          authorise and never invents prospects. Go to Live Discovery to add an RSS feed
+          or submit public business URLs. Results appear here automatically as real
+          evidence is collected.
         </div>
       )}
 

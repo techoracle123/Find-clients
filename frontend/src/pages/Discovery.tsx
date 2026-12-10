@@ -17,6 +17,7 @@ const EMPTY_FORM = {
 export default function Discovery({ refresh }: { refresh: number }) {
   const [data, setData] = useState<DiscoveryData | null>(null)
   const [adapters, setAdapters] = useState<AdapterInfo[]>([])
+  const [presets, setPresets] = useState<Array<{ label: string; adapter_type: string; feed_url: string; note: string }>>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
   const [showForm, setShowForm] = useState(false)
@@ -26,7 +27,7 @@ export default function Discovery({ refresh }: { refresh: number }) {
 
   const load = () => {
     api.discovery().then(setData).catch((e) => setError(String(e)))
-    api.adapterInfo().then((r) => setAdapters(r.adapters)).catch(() => {})
+    api.adapterInfo().then((r) => { setAdapters(r.adapters); setPresets(r.presets ?? []) }).catch(() => {})
   }
   useEffect(load, [refresh])
 
@@ -94,9 +95,10 @@ export default function Discovery({ refresh }: { refresh: number }) {
         </div>
         {data.sources.length === 0 ? (
           <div className="empty mt">
-            <div className="big">No sources configured</div>
-            Add an RSS feed, a public directory listing, or submit public URLs manually below.
-            Job vacancies are excluded from the prospect pipeline automatically.
+            <div className="big">No sources configured — so nothing can be discovered yet</div>
+            The worker only checks sources you add here; it never invents prospects or crawls
+            sites you have not authorised. Add an RSS feed, a public directory listing, or
+            submit public business URLs below. Discovery then runs automatically.
           </div>
         ) : (
           <table className="mt">
@@ -174,6 +176,30 @@ export default function Discovery({ refresh }: { refresh: number }) {
             {adapters.filter((a) => a.type === form.adapter_type).map((a) => (
               <div className="muted small-text" key={a.type} style={{ marginTop: 6 }}>{a.description}</div>
             ))}
+            {presets.length > 0 && (
+              <div style={{ marginTop: 10 }}>
+                <label>Quick-start presets (click to fill — nothing is enabled automatically)</label>
+                <div className="row">
+                  {presets.filter((p) => p.adapter_type === form.adapter_type).map((p) => (
+                    <button key={p.label} type="button" className="small secondary" title={p.note} onClick={() => {
+                      const kw = form.keywords.trim().split(/\s*,\s*/).filter(Boolean).join('+') || form.market.trim().split(/\s+/).join('+')
+                      const url = p.feed_url.includes('{keywords}')
+                        ? p.feed_url.replace('{keywords}', kw || 'small+business')
+                        : p.feed_url
+                      setForm((f) => ({
+                        ...f, adapter_type: p.adapter_type, feed_url: url,
+                        name: f.name || p.label, url: f.url || (p.adapter_type === 'manual' ? url : f.url),
+                      }))
+                    }}>{p.label}</button>
+                  ))}
+                </div>
+                <div className="muted small-text" style={{ marginTop: 6 }}>
+                  Presets are templates from public RSS endpoints. Confirm the source's terms
+                  suit your use, keep schedules conservative, and leave the keywords field empty
+                  when the URL already filters (news-search presets).
+                </div>
+              </div>
+            )}
             <label>Name</label>
             <input value={form.name} onChange={set('name')} placeholder="Kano business news" />
             {form.adapter_type === 'rss' && <><label>Feed URL</label><input value={form.feed_url} onChange={set('feed_url')} placeholder="https://example.com/feed" /></>}

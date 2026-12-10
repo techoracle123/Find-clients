@@ -36,17 +36,11 @@ app.add_middleware(
 )
 
 # ---- SSE broadcaster -------------------------------------------------------
-_subscribers: list[queue.Queue] = []
-_sub_lock = threading.Lock()
+from . import events as events_hub  # noqa: E402
 
 
 def broadcast(event: str, data: dict) -> None:
-    with _sub_lock:
-        for q in list(_subscribers):
-            try:
-                q.put_nowait({"event": event, "data": data})
-            except queue.Full:
-                pass
+    events_hub.broadcast(event, data)
 
 
 def check_local_token(x_local_token: str = Header(default="")) -> None:
@@ -296,8 +290,9 @@ def list_sources(_=Depends(check_local_token)) -> dict:
 
 @app.get("/api/sources/adapter-info")
 def adapter_info() -> dict:
-    from .adapters.registry import ADAPTER_INFO
+    from .adapters.registry import ADAPTER_INFO, PRESETS
     return {"adapters": ADAPTER_INFO,
+            "presets": PRESETS,
             "search_key_required": not settings.search_configured}
 
 
@@ -716,11 +711,8 @@ def audit_logs(limit: int = Query(100, le=1000), _=Depends(check_local_token)) -
 # ---- SSE --------------------------------------------------------------------
 @app.get("/api/events")
 def events():
-    q: queue.Queue = queue.Queue(maxsize=100)
-    with _sub_lock:
-        _subscribers.append(q)
-
     def stream():
+        q = events_hub.subscribe()
         try:
             yield f"data: {json.dumps({'event': 'connected', 'data': {}})}\n\n"
             while True:
@@ -730,9 +722,7 @@ def events():
                 except queue.Empty:
                     yield ": keepalive\n\n"
         finally:
-            with _sub_lock:
-                if q in _subscribers:
-                    _subscribers.remove(q)
+            events_hub.unsubscribe(q)
 
     return StreamingResponse(stream(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
