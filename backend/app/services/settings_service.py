@@ -23,6 +23,32 @@ DEFAULTS = {
     "gmail_client_id": "",
     "gmail_connected": "false",
     "channels": json.dumps({"email": True, "whatsapp": False, "linkedin": False, "instagram": False}),
+    # Autonomous discovery (safe: reads public data only, never sends anything).
+    "discovery_enabled": "true",
+    "discovery_paused": "false",
+    "discovery_interval_seconds": "45",
+    "discovery_queue_depth": "8",
+    "discovery_max_queue": "200",
+    "discovery_revisit_days": "7",
+    "discovery_job_limit": "25",
+    "discovery_radius_m": "6000",
+    "discovery_low_resource": "false",
+    "discovery_markets": json.dumps([
+        {"country": "Nigeria", "city": "Kano", "region": "Kano State"},
+        {"country": "Nigeria", "city": "Lagos", "region": "Lagos State"},
+        {"country": "Nigeria", "city": "Abuja", "region": "FCT"},
+        {"country": "Nigeria", "city": "Port Harcourt", "region": "Rivers State"},
+        {"country": "United Kingdom", "city": "London", "region": "England"},
+        {"country": "United States", "city": "New York", "region": "NY"},
+        {"country": "Canada", "city": "Toronto", "region": "Ontario"},
+        {"country": "Australia", "city": "Sydney", "region": "NSW"},
+        {"country": "United Arab Emirates", "city": "Dubai", "region": "Dubai"},
+    ]),
+    "discovery_industries": json.dumps([
+        "Hotels", "Private schools", "Real estate", "Restaurants", "Clinics",
+        "Logistics", "Retail shops", "Marketing agencies", "Construction",
+        "Law firms", "Travel agencies", "Gyms", "Beauty salons", "Car dealers",
+    ]),
 }
 
 

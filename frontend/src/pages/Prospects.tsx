@@ -12,6 +12,7 @@ export default function Prospects() {
   const [err, setErr] = useState('')
   const [form, setForm] = useState({ business_name: '', industry: '', country: '', city: '', website: '', email: '', phone: '', source_url: '', description: '' })
   const [msg, setMsg] = useState('')
+  const [filter, setFilter] = useState<'all' | 'high' | 'contact' | 'nosite'>('all')
 
   const load = () => {
     const q = `?search=${encodeURIComponent(search)}&status=${status}&limit=100`
@@ -55,6 +56,14 @@ export default function Prospects() {
           <a href={api.exportCsvUrl} className="border border-line px-4 py-2 rounded">Export CSV</a>
         </div>
       </Card>
+      <div className="flex flex-wrap gap-2">
+        {([['all', 'All'], ['high', 'High potential'], ['contact', 'Has public contact'], ['nosite', 'No website']] as const).map(([key, label]) => (
+          <button key={key} onClick={() => setFilter(key)}
+            className={`text-xs px-3 py-1.5 rounded border ${filter === key ? 'bg-accent text-ink border-accent font-semibold' : 'border-line text-slate-300'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="flex gap-2">
         <input className="bg-panel border border-line rounded p-2 flex-1" placeholder="Search businesses…" value={search} onChange={(e) => setSearch(e.target.value)} />
         <select className="bg-panel border border-line rounded p-2" value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -62,17 +71,23 @@ export default function Prospects() {
           {STATUSES.map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
         </select>
       </div>
-      {rows.length === 0 ? <Empty message="No prospects match. Add one above or import via Discovery." /> :
+      {rows.filter((p: any) => filter === 'high' ? (p.latest_score ?? 0) >= 75
+        : filter === 'contact' ? Boolean(p.email || p.phone)
+        : filter === 'nosite' ? !p.website
+        : true).length === 0 ? <Empty message="No prospects match. Add one above or import via Discovery." /> :
         <div className="overflow-x-auto bg-panel border border-line rounded-xl">
           <table className="w-full text-sm">
             <thead><tr className="text-left text-muted border-b border-line">
               <th className="p-3">Business</th><th>Industry</th><th>Location</th><th>Score</th><th>Status</th><th>Verification</th><th></th>
             </tr></thead>
             <tbody>
-              {rows.map((p: any) => (
+              {rows.filter((p: any) => filter === 'high' ? (p.latest_score ?? 0) >= 75
+                : filter === 'contact' ? Boolean(p.email || p.phone)
+                : filter === 'nosite' ? !p.website
+                : true).map((p: any) => (
                 <tr key={p.id} className="border-b border-line last:border-0 hover:bg-panel2">
                   <td className="p-3"><Link className="text-accent font-medium" to={`/prospects/${p.id}`}>{p.business_name}</Link>
-                    <div className="text-xs text-muted">{p.website || 'no website'}</div></td>
+                    <div className="text-xs text-muted">{p.website || 'no website'}{p.email ? ` · ${p.email}` : ''}{p.phone ? ` · ${p.phone}` : ''}</div></td>
                   <td>{p.industry || '—'}</td>
                   <td>{p.city || p.country || '—'}</td>
                   <td><ScoreBar score={p.latest_score} /></td>

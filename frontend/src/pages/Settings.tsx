@@ -54,6 +54,38 @@ export default function Settings() {
           <label className="text-xs text-muted">Model<input className="block w-full bg-ink border border-line rounded p-2 mt-1" defaultValue={settings.ollama_model} onBlur={(e) => save('ollama_model', e.target.value)} /></label>
         </div>
       </Card>
+      <Card title="Autonomous discovery — markets & services">
+        <p className="text-xs text-muted mb-2">
+          The engine searches these city/industry combinations automatically, one job every
+          {settings.discovery_interval_seconds || 45}s, spreading across countries before repeating an area.
+          Give it a wide list — it rotates through all of it, then revisits after
+          {settings.discovery_revisit_days || 7} days.
+        </p>
+        <div className="grid md:grid-cols-2 gap-3">
+          <label className="text-xs text-muted">Markets (JSON: one object per city, with country/city keys)
+            <textarea rows={6} className="block w-full bg-ink border border-line rounded p-2 mt-1 font-mono text-xs"
+              defaultValue={settings.discovery_markets} onBlur={(e) => { try { JSON.parse(e.target.value); save('discovery_markets', e.target.value) } catch { setErr('discovery_markets must be valid JSON') } }} />
+          </label>
+          <label className="text-xs text-muted">Industries / services to look for (JSON list)
+            <textarea rows={6} className="block w-full bg-ink border border-line rounded p-2 mt-1 font-mono text-xs"
+              defaultValue={settings.discovery_industries} onBlur={(e) => { try { JSON.parse(e.target.value); save('discovery_industries', e.target.value) } catch { setErr('discovery_industries must be valid JSON') } }} />
+          </label>
+          {[['discovery_interval_seconds', 'Seconds between jobs'], ['discovery_queue_depth', 'Queued jobs to keep ready'],
+            ['discovery_revisit_days', 'Days before revisiting an area'], ['discovery_job_limit', 'Max results per search'],
+            ['discovery_radius_m', 'Search radius (metres)']].map(([k, label]) => (
+            <label key={k} className="text-xs text-muted">{label}
+              <input className="block w-full bg-ink border border-line rounded p-2 mt-1" defaultValue={settings[k]} onBlur={(e) => save(k, e.target.value)} />
+            </label>
+          ))}
+        </div>
+        <div className="flex items-center gap-2 mt-3">
+          <button className="text-xs border border-line px-3 py-1.5 rounded"
+            onClick={() => save('discovery_low_resource', settings.discovery_low_resource === 'true' ? 'false' : 'true')}>
+            Low-resource mode: {settings.discovery_low_resource === 'true' ? 'ON' : 'OFF'}
+          </button>
+          <span className="text-xs text-muted">Slows the engine down for an 8 GB machine (≥120s between searches).</span>
+        </div>
+      </Card>
       <Card title="Business preferences">
         <div className="grid md:grid-cols-2 gap-3">
           {['revenue_target_monthly','default_currency','followup_days'].map((k) => <label key={k} className="text-xs text-muted">{k.replace(/_/g, ' ')}<input className="block w-full bg-ink border border-line rounded p-2 mt-1" defaultValue={settings[k]} onBlur={(e) => save(k, e.target.value)} /></label>)}

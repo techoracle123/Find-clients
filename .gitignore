@@ -13,3 +13,6 @@ data/.gmail_tokens.tmp
 demos/demo-*/
 frontend/tsconfig.tsbuildinfo
 frontend/*.tsbuildinfo
+data/*.db-wal
+data/*.db-shm
+data/*.db-journal

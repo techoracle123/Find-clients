@@ -5,6 +5,7 @@ from app.agents.agents import HunterAgent
 from app.database import get_db
 from app.models import BuyingSignal, FollowUp, OpportunityScore, Prospect
 from app.schemas import DiscoveryRequest
+from app.services import discovery_engine, settings_service
 from app.services.osm_discovery import discover_osm
 
 router = APIRouter(tags=["discovery"])
@@ -40,11 +41,57 @@ def discover_from_openstreetmap(payload: DiscoveryRequest):
         raise HTTPException(502, str(exc)) from exc
 
 
-@router.get("/discovery/sources")
-def sources():
+@router.get("/discovery/status")
+def discovery_status(db: Session = Depends(get_db)):
+    """Live engine state: queue depth, source health, totals, next cycle."""
+    return discovery_engine.status(db)
 
+
+@router.get("/discovery/activity")
+def discovery_activity(limit: int = 20, db: Session = Depends(get_db)):
+    return discovery_engine.activity(db, limit=max(1, min(limit, 100)))
+
+
+@router.post("/discovery/pause")
+def pause_discovery(db: Session = Depends(get_db)):
+    settings_service.set_setting(db, "discovery_paused", "true")
+    return {"paused": True, "note": "Discovery is paused. The engine keeps running and resumes when you press Resume."}
+
+
+@router.post("/discovery/resume")
+def resume_discovery(db: Session = Depends(get_db)):
+    settings_service.set_setting(db, "discovery_paused", "false")
+    settings_service.set_setting(db, "discovery_enabled", "true")
+    return {"paused": False, "note": "Discovery resumed. New jobs will be queued and run in the background."}
+
+
+@router.post("/discovery/seed")
+def seed_discovery(db: Session = Depends(get_db)):
+    added = discovery_engine.seed_jobs(db, force=False)
+    return {"queued": added, "status": discovery_engine.status(db)["queue"]}
+
+
+@router.post("/discovery/run-now")
+def run_discovery_now(db: Session = Depends(get_db)):
+    """Execute one queued job immediately instead of waiting for the scheduler."""
+    outcome = discovery_engine.run_once(db, force_seed=False)
+    if outcome is None:
+        return {"ran": False, "note": "No queued job was eligible; the engine will queue more on its next tick.",
+                "status": discovery_engine.status(db)["queue"]}
+    return {"ran": True, **outcome}
+
+
+@router.get("/discovery/sources")
+def sources(db: Session = Depends(get_db)):
+
+    health = {row.source: row for row in discovery_engine.source_rows(db)}
+    osm = health.get("openstreetmap")
     return [
-        {"id": "openstreetmap", "name": "OpenStreetMap local business candidates", "status": "available", "note": "Uses Nominatim + Overpass public endpoints with rate limits and OSM attribution. Community data can be incomplete; all leads require verification."},
+        {"id": "openstreetmap", "name": "OpenStreetMap local business candidates",
+         "status": "available" if (osm and osm.status == "ok") or osm is None else osm.status,
+         "last_success_at": osm.last_success_at.isoformat() if osm and osm.last_success_at else None,
+         "last_error": osm.last_error if osm else "",
+         "note": "Uses Nominatim + Overpass with mirror failover, rate limits and OSM attribution. Community data can be incomplete; all leads require verification."},
         {"id": "manual_url", "name": "Manual public business URL", "status": "connected", "note": "Owner supplies a public website URL; system researches it."},
         {"id": "csv_import", "name": "CSV import", "status": "connected", "note": "Import owner-collected business lists."},
         {"id": "manual_entry", "name": "Manual prospect entry", "status": "connected", "note": "Add businesses found by the owner."},

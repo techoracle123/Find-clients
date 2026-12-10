@@ -27,8 +27,17 @@ log = logging.getLogger("clienthunter")
 async def lifespan(app: FastAPI):
     init_db()
     start_scheduler()
+    from app.services import discovery_engine
+    if settings.discovery_autostart:
+        discovery_engine.start_engine()
+        log.info("Autonomous discovery engine autostarted")
+    else:
+        log.info("Discovery engine autostart disabled (CH_DISCOVERY_AUTOSTART=false)")
     log.info("CLIENTHUNTER AI backend started (db=%s)", settings.database_url)
-    yield
+    try:
+        yield
+    finally:
+        discovery_engine.stop_engine()
 
 
 app = FastAPI(title="CLIENTHUNTER AI", version="1.0.0", lifespan=lifespan)

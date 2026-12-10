@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     research_timeout: float = 15.0
     research_max_pages: int = 5
     research_rate_limit_sec: float = 1.0
+    discovery_autostart: bool = True  # tests set CH_DISCOVERY_AUTOSTART=false
 
     model_config = {"env_prefix": "CH_"}
 

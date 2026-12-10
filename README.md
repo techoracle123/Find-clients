@@ -1,6 +1,6 @@
 # CLIENTHUNTER AI
 
-Local-first business-development workspace: prospect CRM, permitted website research, evidence-labelled intelligence, 0–100 opportunity scoring, outreach drafting, original demo generation, proposal PDFs, follow-up tracking, partnerships, analytics, and guarded autonomous operations.
+Local-first **autonomous client discovery engine**: it runs in the background, searches your configured markets and industries for businesses that may need digital services, extracts their public contact details, investigates them, scores the opportunity and saves them — without you pressing a search button. The dashboard just shows what it has already found.
 
 > **Operational honesty:** discovery supports public OpenStreetMap candidate search, owner-supplied public URLs, CSV import, and manual entry. OSM data is incomplete and requires owner verification; search-engine and commercial-directory harvesting is not connected. Gmail supports OAuth, encrypted local tokens, confirmed sends, and matching-prospect reply polling after you configure a Google OAuth client. WhatsApp, LinkedIn, and Instagram remain draft-only. The default is approval-first and automation is paused.
 
@@ -22,11 +22,27 @@ All prospect, research, scoring, outreach, proposal, follow-up, partnership and 
 - Optional: Ollama and one lightweight model (for example `llama3.2:3b`)
 - No paid API is required for local CRM features.
 
+## What runs automatically
+
+When the backend starts, the discovery engine starts with it:
+
+1. It loads your markets and industries (Settings → *Autonomous discovery*).
+2. It keeps a persistent queue of `city × industry` searches in SQLite and runs them one at a time.
+3. Each search queries OpenStreetMap (Nominatim + Overpass, with mirror failover), extracts name, website, public email/phone and social links, and saves the business.
+4. Duplicates are merged, not re-created; owner-written notes are never overwritten.
+5. The next search runs a few seconds later, moving to a different country and industry before repeating an area.
+6. If a source fails (502, rate limit, no internet) the job is retried with backoff, the source is marked degraded, and **nothing is invented**.
+
+Controls live on **Overview**: Run one search now, Pause, Resume, live queue, source health and the last job's real counts. The engine does **not** need the dashboard open — only the backend process.
+
+Honest boundaries: it runs only while the computer and backend are on; it does not crawl Google Maps, search engines or commercial directories (those forbid it); it cannot guarantee a lead will buy; and it never sends messages by itself.
+
 ## Run on Windows
 
 1. Install Python and Node.js if needed.
 2. From the repository root, run `scripts\\install_windows.bat` once.
-3. Run `scripts\\start_windows.bat`; it opens the API and dashboard in separate windows.
+3. Run `scripts\\start_windows.bat`; it opens the API and dashboard in separate windows. Double-clicking twice reuses the running backend instead of starting a second one.
+4. Optional: run `scripts\\install_autostart_windows.bat` so the backend (and therefore discovery) starts automatically every time you log in. Remove it any time with `scripts\\uninstall_autostart_windows.bat`.
 4. Open <http://localhost:5173>. API docs: <http://localhost:8000/docs>.
 
 To use local AI, install Ollama separately, pull one small model, then set Ollama URL/model in Settings. The application checks availability and falls back to deterministic, non-AI behaviour when the model is unavailable.
@@ -70,6 +86,20 @@ Nothing on these screens sends anything: the Gmail adapter is a separate, option
 
 Gmail (optional) is only for automating that send step after you connect a Google OAuth client — see `docs/GMAIL_SETUP.md`.
 
+## Discovery configuration
+
+Settings → **Autonomous discovery**:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `discovery_markets` | 9 cities (Nigeria, UK, US, Canada, Australia, UAE) | JSON list of `{"country","city","region"}`. Add any city worldwide. |
+| `discovery_industries` | 14 industries | What to look for: hotels, schools, real estate, clinics, logistics, law firms… |
+| `discovery_interval_seconds` | 45 | Gap between searches (polite to public services). |
+| `discovery_revisit_days` | 7 | Don't re-search the same city/industry for a week. |
+| `discovery_job_limit` / `discovery_radius_m` | 25 / 6000 | Results per search and search radius. |
+| `discovery_low_resource` | off | Slows everything down for an 8 GB machine. |
+| `discovery_enabled` / `discovery_paused` | on / off | Global switch and pause control. |
+
 ## Safety and integrations
 
 - Default policy: `approval_required`; automation disabled; daily ceiling 15; minimum score 75; quiet hours configured.
@@ -90,6 +120,6 @@ Settings → **Create database backup**. Backups are written under `data/backups
 cd frontend && npm run build
 ```
 
-Current verified checks: backend tests pass (21 tests) covering the core workflow, opt-out suppression, reply classification, CSV export, guarded sends, OSM discovery with mocked provider responses, database backup/restore, encrypted Gmail token storage, Gmail inbox matching/idempotency, and gated follow-up drafting — including the owner-sends path: recording a manual send logs it, marks the prospect contacted, schedules exactly one follow-up, is idempotent, is blocked for opted-out prospects, and feeds the same follow-up engine as a provider send. The production frontend TypeScript/Vite build succeeds.
+Current verified checks: backend tests pass (36 tests) covering the core workflow, opt-out suppression, reply classification, CSV export, guarded sends, OSM discovery with mocked provider responses, database backup/restore, encrypted Gmail token storage, Gmail inbox matching/idempotency, and gated follow-up drafting — including the owner-sends path: recording a manual send logs it, marks the prospect contacted, schedules exactly one follow-up, is idempotent, is blocked for opted-out prospects, and feeds the same follow-up engine as a provider send. The discovery engine is covered by tests for autonomous start-up with no click, single-instance lease and dead-process takeover, interrupted-job recovery, dedupe/merge without data loss, market/industry rotation, Overpass 502 mirror failover, all-mirrors-down reporting with zero fabricated prospects, and source cooldown after repeated failures. The production frontend TypeScript/Vite build succeeds.
 
 Optional external integrations require credentials and cannot be considered connected until verified from the owner's machine: no Gmail account is linked, no real message has been sent by the test suite (provider calls are stubbed), and no live OpenStreetMap request is made in tests.

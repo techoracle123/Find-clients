@@ -15,11 +15,13 @@ export default function Discovery() {
   const [report, setReport] = useState<any>(null)
   const [signal, setSignal] = useState({ prospect_id: '', signal_type: 'expansion', description: '' })
   const [signals, setSignals] = useState<any[]>([])
+  const [engine, setEngine] = useState<any>(null)
 
   const load = () => {
     api.discoverySources().then(setSources).catch(() => {})
     api.dailyReport().then(setReport).catch(() => {})
     api.signals().then(setSignals).catch(() => {})
+    api.discoveryStatus().then(setEngine).catch(() => {})
   }
   useEffect(load, [])
 
@@ -50,8 +52,22 @@ export default function Discovery() {
   return (
     <div className="space-y-6">
       <div><h1 className="text-2xl font-bold">Discovery — The Hunter</h1>
-        <p className="text-muted text-sm">Find businesses from permitted sources. CLIENTHUNTER never scrapes Google Maps/search engines (terms + anti-bot) and never invents businesses.</p></div>
+        <p className="text-muted text-sm">Discovery also runs automatically in the background. Use the controls below only for a one-off targeted search. CLIENTHUNTER never scrapes Google Maps/search engines (terms + anti-bot) and never invents businesses.</p></div>
       {err && <ErrorBox message={err} />}
+      {engine && (
+        <Card title="Background engine">
+          <p className="text-sm">
+            Status: <Badge tone={engine.engine.enabled && engine.engine.running ? 'green' : 'amber'}>
+              {engine.engine.enabled ? (engine.engine.running ? 'running' : 'stopped') : 'disabled'}
+            </Badge>
+            {' '}· Queue: {engine.queue.queued} waiting · {engine.queue.done} done · {engine.queue.failed} failed
+            {' '}· Prospects: {engine.totals.prospects} ({engine.totals.new_today} today)
+          </p>
+          <p className="text-xs text-muted mt-1">
+            {engine.cooldown || engine.sources?.[0]?.last_error || 'No recent source errors. Discovery keeps cycling through your configured markets and industries.'}
+          </p>
+        </Card>
+      )}
       <div className="grid md:grid-cols-2 gap-4">
         <Card title="Discover nearby business candidates (OpenStreetMap)">
           <p className="text-xs text-muted mb-2">Queries public OSM data around the selected city. Results are incomplete candidates, not verified leads. Respect provider usage; outreach needs independent verification.</p>
@@ -66,6 +82,7 @@ export default function Discovery() {
           <button disabled={busy} onClick={discoverOsm} className="mt-3 bg-accent text-ink font-semibold px-4 py-2 rounded disabled:opacity-50">{busy ? 'Searching OSM…' : 'Find OSM candidates'}</button>
           {result?.attribution && <p className="text-xs text-muted mt-2">{result.attribution} · Area: {result.geocoded_area}</p>}
           {result?.created?.map((p: any) => <p key={p.id} className="text-xs py-1"><b>#{p.id} {p.business_name}</b>{p.website ? ` · ${p.website}` : ' · website not listed in OSM'} · <a className="text-accent" target="_blank" rel="noreferrer" href={p.source_url}>OSM source ↗</a></p>)}
+          {result?.merged?.map((p: any) => <p key={`m${p.id}`} className="text-xs py-1 text-muted"><b>#{p.id} {p.business_name}</b> — {p.reason}</p>)}
           {result?.notice && <p className="text-amber-300 text-xs mt-2">{result.notice}</p>}
         </Card>
         <Card title="Research public business URLs">

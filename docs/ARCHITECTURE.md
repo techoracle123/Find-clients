@@ -12,6 +12,14 @@ Manual outreach is a first-class path, not a fallback: recording a send the owne
 
 The orchestrator can run individual roles or a full workflow. Each agent execution is persisted for inspection. The scheduler processes new records, but outbound sends remain gated by policy and provider configuration.
 
+## Autonomous discovery engine
+
+`app/services/discovery_engine.py` runs in a daemon thread started from the FastAPI lifespan, independent of the dashboard. Work is modelled as rows in `discovery_jobs` (source, city, country, industry, attempts, backoff, counts) and outcomes are recorded in `discovery_runs`; `source_states` holds per-source health and `engine_state` holds a heartbeat lease plus progress markers.
+
+Guarantees: persistent queue (interrupted `running` jobs are recovered after a restart), a single active engine per database via a 45-second heartbeat lease that is released on graceful shutdown and taken over immediately when the previous owner PID is gone, rotation that interleaves countries and industries and skips areas searched within `discovery_revisit_days`, exponential backoff per job (1–60 min, max 4 attempts), a 5-minute source cooldown after three consecutive failures, and WAL SQLite with a 30-second busy timeout so the engine and API can write concurrently. Every failure is recorded with the mirror list that was tried; a failed search never creates a prospect.
+
+Source adapters are deliberately few and permitted: OpenStreetMap (Nominatim geocoding + Overpass with mirror failover and rate limiting), owner-supplied URLs, CSV import and manual entry. Search-engine/commercial-directory scraping is not implemented because it violates those services' terms.
+
 ## Data integrity
 
 - Verified observations require observable evidence/source references.

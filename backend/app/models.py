@@ -38,6 +38,7 @@ class Prospect(Base):
     created_at = Column(DateTime, default=utcnow)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
     last_researched_at = Column(DateTime, nullable=True)
+    last_seen_at = Column(DateTime, nullable=True)  # last time a discovery source re-found it
 
     reports = relationship("ResearchReport", back_populates="prospect", cascade="all, delete-orphan")
     scores = relationship("OpportunityScore", back_populates="prospect", cascade="all, delete-orphan")
@@ -236,3 +237,69 @@ class GmailProcessedMessage(Base):
     prospect_id = Column(Integer, ForeignKey("prospects.id"), nullable=True)
     classification = Column(String(50), default="")
     processed_at = Column(DateTime, default=utcnow)
+
+
+class DiscoveryJob(Base):
+    """One queued (market x industry x source) discovery task.
+
+    Persisted so that discovery survives restarts: a job interrupted mid-run is
+    recovered to "queued" instead of being lost, and completed jobs form the
+    rotation history that stops the engine re-querying the same area forever.
+    """
+    __tablename__ = "discovery_jobs"
+    id = Column(Integer, primary_key=True)
+    source = Column(String(50), default="openstreetmap", index=True)
+    city = Column(String(150), default="")
+    country = Column(String(150), default="")
+    region = Column(String(150), default="")  # state/province when configured
+    industry = Column(String(150), default="")
+    status = Column(String(20), default="queued", index=True)  # queued|running|done|failed|paused
+    priority = Column(Integer, default=100)
+    attempts = Column(Integer, default=0)
+    candidates_found = Column(Integer, default=0)
+    prospects_created = Column(Integer, default=0)
+    duplicates_skipped = Column(Integer, default=0)
+    last_error = Column(Text, default="")
+    next_attempt_at = Column(DateTime, nullable=True, index=True)
+    created_at = Column(DateTime, default=utcnow, index=True)
+    started_at = Column(DateTime, nullable=True)
+    finished_at = Column(DateTime, nullable=True)
+
+
+class DiscoveryRun(Base):
+    """A completed discovery cycle, for the live dashboard and daily reports."""
+    __tablename__ = "discovery_runs"
+    id = Column(Integer, primary_key=True)
+    started_at = Column(DateTime, default=utcnow, index=True)
+    finished_at = Column(DateTime, nullable=True)
+    jobs_run = Column(Integer, default=0)
+    candidates_found = Column(Integer, default=0)
+    prospects_created = Column(Integer, default=0)
+    duplicates_skipped = Column(Integer, default=0)
+    errors = Column(Integer, default=0)
+    note = Column(Text, default="")
+
+
+class SourceState(Base):
+    """Health of each external discovery source, shown honestly in the UI."""
+    __tablename__ = "source_states"
+    id = Column(Integer, primary_key=True)
+    source = Column(String(50), nullable=False, unique=True, index=True)
+    status = Column(String(20), default="unknown")  # ok|degraded|down|unknown
+    consecutive_failures = Column(Integer, default=0)
+    last_success_at = Column(DateTime, nullable=True)
+    last_error_at = Column(DateTime, nullable=True)
+    last_error = Column(Text, default="")
+    last_results = Column(Integer, default=0)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class EngineState(Base):
+    """Single-row coordination record: heartbeat lock + engine progress markers."""
+    __tablename__ = "engine_state"
+    id = Column(Integer, primary_key=True)
+    owner = Column(String(120), default="")
+    heartbeat_at = Column(DateTime, nullable=True)
+    last_cycle_at = Column(DateTime, nullable=True)
+    next_cycle_at = Column(DateTime, nullable=True)
+    note = Column(Text, default="")
