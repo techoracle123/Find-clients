@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+
+# Secrets & local config — never commit
+backend/.env
+.env
+*.pem
+*.key
+
+# Runtime data & backups — user data stays out of Git
+backend/data/
+data/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.pre-restore.bak
+
+# Logs & temp
+*.log
+logs/
+health.tmp
+scripts/.clienthunter.lock
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
