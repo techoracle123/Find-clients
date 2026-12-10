@@ -9,6 +9,7 @@ DEFAULTS = {
     "autonomy_mode": "approval_required",  # research_only|drafts_only|approval_required|autopilot
     "daily_sending_limit": "15",
     "min_qualification_score": "75",
+    "followup_days": "3",  # Days after a recorded send before the follow-up reminder is due.
     "quiet_hours_start": "21:00",
     "quiet_hours_end": "08:00",
     "timezone_offset_minutes": "60",  # Africa/Lagos is UTC+1; adjust if operating elsewhere.

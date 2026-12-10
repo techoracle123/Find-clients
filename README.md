@@ -55,6 +55,21 @@ cd frontend && npm run dev
 
 The 0–100 score is only a prioritisation estimate. It is not evidence of purchasing intent. Generated demos are independent concepts with fictional sample data, not client systems.
 
+## Your sending workflow — no Gmail required
+
+CLIENTHUNTER finds and researches businesses and drafts the message; **you send it yourself** from your own email, WhatsApp or LinkedIn account. This path works with zero external credentials.
+
+1. **Find** — Discovery (OpenStreetMap search or public URLs), Prospects (manual entry) or Settings (CSV import).
+2. **Research and draft** — on the prospect profile press *Research → Score → Draft outreach*, or run the whole chain at once with *Agent Workflow → full* / *Autonomous Operations → Run one guarded workflow cycle*. Findings stay labelled `verified` / `inferred` / `unknown`; a draft never invents observations.
+3. **Copy** — *Copy message* puts the subject and body on your clipboard (opens in your own mail app or chat).
+4. **Record** — after sending, press **I sent this myself**. That logs the send, moves the prospect to `contacted`, and schedules the next follow-up `followup_days` ahead (default 3, editable in Settings).
+5. **Follow up** — the Follow-up Tracker shows what is due. *Prepare message* drafts the nudge, you send it, then record it. Each prospect gets one chase reminder per recorded send, so nothing loops forever.
+6. **Reply** — paste the reply on the prospect profile. It is classified (pricing, proposal, demo, meeting, opt-out…) and a response draft is prepared for you. A reply cancels the outstanding chase reminder and leaves a "review the reply" reminder instead.
+
+Nothing on these screens sends anything: the Gmail adapter is a separate, optional, opt-in path.
+
+Gmail (optional) is only for automating that send step after you connect a Google OAuth client — see `docs/GMAIL_SETUP.md`.
+
 ## Safety and integrations
 
 - Default policy: `approval_required`; automation disabled; daily ceiling 15; minimum score 75; quiet hours configured.
@@ -75,6 +90,6 @@ Settings → **Create database backup**. Backups are written under `data/backups
 cd frontend && npm run build
 ```
 
-Current verified checks: backend tests pass (15 tests) covering the core workflow, opt-out suppression, reply classification, CSV export, guarded sends, OSM discovery with mocked provider responses, database backup/restore, encrypted Gmail token storage, Gmail inbox matching/idempotency, and gated follow-up drafting. The production frontend TypeScript/Vite build succeeds.
+Current verified checks: backend tests pass (21 tests) covering the core workflow, opt-out suppression, reply classification, CSV export, guarded sends, OSM discovery with mocked provider responses, database backup/restore, encrypted Gmail token storage, Gmail inbox matching/idempotency, and gated follow-up drafting — including the owner-sends path: recording a manual send logs it, marks the prospect contacted, schedules exactly one follow-up, is idempotent, is blocked for opted-out prospects, and feeds the same follow-up engine as a provider send. The production frontend TypeScript/Vite build succeeds.
 
 Optional external integrations require credentials and cannot be considered connected until verified from the owner's machine: no Gmail account is linked, no real message has been sent by the test suite (provider calls are stubbed), and no live OpenStreetMap request is made in tests.

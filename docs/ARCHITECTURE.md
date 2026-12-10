@@ -8,6 +8,8 @@ FastAPI owns the API and runs a lightweight scheduler. SQLAlchemy persists recor
 
 Manual/CSV/owner-supplied URL → prospect record → permitted website research → evidence + report → score → draft → optional independent demo and estimate → owner-recorded communication/reply → follow-up → outcome/revenue.
 
+Manual outreach is a first-class path, not a fallback: recording a send the owner performed themselves (`POST /api/outreach/{id}/record-sent`, or the legacy `PATCH /outreach/{id}?status=recorded`) writes a `sent` communication log, moves the prospect to `contacted`, schedules one pending follow-up (`followup_days`, default 3), and writes an audit entry. Re-recording is idempotent, opted-out prospects are refused, and follow-up drafts are prepared on demand from the tracker (`POST /api/followups/{id}/prepare-draft`) using the same eligibility rules as the scheduler. Owner reminders such as "Review reply and response draft" are never auto-cancelled or auto-chased by the scheduler.
+
 The orchestrator can run individual roles or a full workflow. Each agent execution is persisted for inspection. The scheduler processes new records, but outbound sends remain gated by policy and provider configuration.
 
 ## Data integrity

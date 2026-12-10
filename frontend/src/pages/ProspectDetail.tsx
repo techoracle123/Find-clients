@@ -99,10 +99,19 @@ export default function ProspectDetail() {
               <div className="flex justify-between"><b>{d.channel} · {d.style}</b><Badge>{d.status}</Badge></div>
               {d.subject && <p className="text-sm mt-1">Subject: {d.subject}</p>}
               <pre className="whitespace-pre-wrap text-sm mt-1">{d.body}</pre>
-              <div className="flex gap-2 mt-2">
-                <button className="text-xs border border-line px-2 py-1 rounded" onClick={() => navigator.clipboard.writeText(d.body)}>Copy</button>
+              <div className="flex flex-wrap gap-2 mt-2 items-center">
+                <button className="text-xs border border-line px-2 py-1 rounded" onClick={() => act('copy', async () => {
+                  const text = d.subject ? `Subject: ${d.subject}\n\n${d.body}` : d.body
+                  try { await navigator.clipboard.writeText(text) } catch { return { note: 'Clipboard blocked — select the text and copy it manually.' } }
+                  return { note: 'Copied. Paste into your own mail app or chat and send it yourself.' }
+                })}>Copy message</button>
                 <button className="text-xs border border-line px-2 py-1 rounded" onClick={() => act('approve', () => api.updateDraft(d.id, { status: 'approved' }))}>Approve</button>
-                <button className="text-xs border border-line px-2 py-1 rounded" onClick={() => act('record', () => api.updateDraft(d.id, { status: 'recorded' }))}>Mark sent by me</button>
+                <button className="text-xs bg-accent text-ink font-semibold px-2 py-1 rounded disabled:opacity-50"
+                  disabled={['recorded', 'sent'].includes(d.status)}
+                  onClick={() => act('record', () => api.recordSent(d.id))}>
+                  {['recorded', 'sent'].includes(d.status) ? 'Sent — recorded' : 'I sent this myself'}
+                </button>
+                <span className="text-xs text-muted">Records the send, marks contacted, schedules the follow-up.</span>
               </div>
             </div>
           ))}

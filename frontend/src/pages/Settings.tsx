@@ -56,7 +56,7 @@ export default function Settings() {
       </Card>
       <Card title="Business preferences">
         <div className="grid md:grid-cols-2 gap-3">
-          {['revenue_target_monthly','default_currency'].map((k) => <label key={k} className="text-xs text-muted">{k.replace(/_/g, ' ')}<input className="block w-full bg-ink border border-line rounded p-2 mt-1" defaultValue={settings[k]} onBlur={(e) => save(k, e.target.value)} /></label>)}
+          {['revenue_target_monthly','default_currency','followup_days'].map((k) => <label key={k} className="text-xs text-muted">{k.replace(/_/g, ' ')}<input className="block w-full bg-ink border border-line rounded p-2 mt-1" defaultValue={settings[k]} onBlur={(e) => save(k, e.target.value)} /></label>)}
           {jsonKeys.filter(k => k !== 'channels').map((k) => <label key={k} className="text-xs text-muted">{k.replace(/_/g, ' ')} (JSON)<textarea className="block w-full bg-ink border border-line rounded p-2 mt-1" rows={3} defaultValue={settings[k]} onBlur={(e) => { try { JSON.parse(e.target.value); save(k, e.target.value) } catch { setErr(`${k} must be valid JSON`) } }} /></label>)}
         </div>
       </Card>

@@ -3,7 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.agents.agents import FollowUpAgent
 from app.database import get_db, utcnow
-from app.models import Conversation, FollowUp, Prospect, Revenue
+from datetime import datetime, timezone
+from app.models import Conversation, FollowUp, OutreachDraft, Prospect, Revenue
 from app.schemas import ConversationCreate, FollowUpCreate, RevenueCreate
 
 router = APIRouter(tags=["followups"])
@@ -14,7 +15,11 @@ def list_followups(db: Session = Depends(get_db)):
     rows = db.query(FollowUp).order_by(FollowUp.due_date.asc()).limit(200).all()
     return [{"id": r.id, "prospect_id": r.prospect_id, "title": r.title,
              "due_date": r.due_date.isoformat() if r.due_date else None,
-             "status": r.status, "notes": r.notes} for r in rows]
+             "status": r.status, "notes": r.notes,
+             "overdue": bool(r.status == "pending" and r.due_date
+                                and r.due_date < datetime.now(timezone.utc).replace(tzinfo=None)),
+             "business_name": (db.get(Prospect, r.prospect_id).business_name if db.get(Prospect, r.prospect_id) else "")}
+            for r in rows]
 
 
 @router.post("/prospects/{pid}/followup")
@@ -25,6 +30,32 @@ def schedule(pid: int, payload: FollowUpCreate, db: Session = Depends(get_db)):
     fu = FollowUp(prospect_id=pid, title=payload.title, due_date=payload.due_date or utcnow(), notes=payload.notes)
     db.add(fu); db.commit(); db.refresh(fu)
     return {"id": fu.id, "due_date": fu.due_date.isoformat()}
+
+
+@router.post("/followups/{fid}/prepare-draft")
+def prepare_draft(fid: int, db: Session = Depends(get_db)):
+    """Prepare the follow-up message for a due task (draft only — owner sends it)."""
+    from app.services.operations import prepare_followup_draft
+    task = db.get(FollowUp, fid)
+    if not task:
+        raise HTTPException(404, "Follow-up not found.")
+    try:
+        draft = prepare_followup_draft(db, task)
+    except ValueError as exc:
+        task.status = "cancelled"
+        db.commit()
+        raise HTTPException(409, f"Follow-up cancelled: {exc}") from exc
+    db.commit()
+    if not draft:
+        existing = (db.query(OutreachDraft)
+                    .filter_by(prospect_id=task.prospect_id, style="automated_followup")
+                    .order_by(OutreachDraft.id.desc()).first())
+        if not existing:
+            raise HTTPException(409, "No confirmed initial send yet, so no follow-up message was prepared.")
+        return {"draft_id": existing.id, "subject": existing.subject, "body": existing.body,
+                "created": False, "note": "Existing follow-up draft returned."}
+    return {"draft_id": draft.id, "subject": draft.subject, "body": draft.body,
+            "created": True, "note": "Follow-up draft prepared for your review."}
 
 
 @router.patch("/followups/{fid}")
